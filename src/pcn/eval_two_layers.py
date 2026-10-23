@@ -103,11 +103,14 @@ def main(cf):
     activities_valid, labels_valid = plotting.infer_latents(
         model, valid_loader, cf.n_max_iters, cf.step_tolerance, cf.init_std, cf.fixed_preds_test
     )
-    X_valid = activities_valid[0]
+    Z2_valid = activities_valid[0]
     y_valid = labels_valid
-    valid_acc = clf.score(X_valid, y_valid)
+    valid_acc = clf.score(Z2_valid, y_valid)
 
-    data = [cf.n_ec, replay_mse, recall_mse, valid_mse, valid_acc]
+    Z1_valid = activities_valid[1]
+    valid_acc1 = clf.score(Z1_valid, y_valid)
+
+    data = [cf.n_ec, replay_mse, recall_mse, valid_mse, valid_acc, valid_acc1]
     filename = f"eval_two_layers_{cf.dataset}-seed={cf.seed}"
     # Lock file to prevent overwriting when multiple processes run
     with FileLock(f"{filename}.lock"):
@@ -116,7 +119,7 @@ def main(cf):
             df = pd.read_csv(f"outputs/{filename}.csv")
             df.loc[len(df)] = data
         else:
-            df = pd.DataFrame([data], columns=['EC size', 'Replay error', 'Completion error', 'Validation error', 'Validation accuracy'])
+            df = pd.DataFrame([data], columns=['EC size', 'Replay error', 'Completion error', 'Validation error', 'Validation accuracy', 'Validation accuracy 1'])
         df.to_csv(f'outputs/{filename}.csv', index=False)
 
 if __name__ == "__main__":
