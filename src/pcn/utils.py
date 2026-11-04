@@ -195,9 +195,9 @@ def get_mask_indices(size, alpha=0.5):
         indices = torch.arange(int(alpha*H), H*W)
     return indices
 
-def mask_image(img_batch, indices):
+def mask_image(img_batch, indices, value=0):
     img_batch_half = img_batch.clone()
-    img_batch_half[:, indices] = 0
+    img_batch_half[:, indices] = value
     return img_batch_half
 
 def mse(image0, image1):

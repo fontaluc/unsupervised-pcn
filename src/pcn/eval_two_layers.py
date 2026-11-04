@@ -69,22 +69,25 @@ def main(cf):
         replay_mse = float("nan")
 
     ## Pattern completion performance
-    indices = utils.get_mask_indices(size)
-    recall_mse = 0 
-    with torch.no_grad():
-        for img_batch, label_batch in tqdm(valid_loader):
-            img_batch_half = utils.mask_image(img_batch, indices)
-            img_batch_half = utils.set_tensor(img_batch_half)
-            model.recall_batch(
-                img_batch_half, 
-                cf.n_max_iters, 
-                indices, 
-                step_tolerance=cf.step_tolerance,
-                init_std=cf.init_std,
-                fixed_preds=cf.fixed_preds_test
-            )
-            recall_mse += torch.sum(utils.mse(img_batch, model.mus[-1])).item()
-    recall_mse = recall_mse/len(valid_dataset)
+    if cf.recall:
+        indices = utils.get_mask_indices(size)
+        recall_mse = 0 
+        with torch.no_grad():
+            for img_batch, label_batch in tqdm(valid_loader):
+                img_batch_half = utils.mask_image(img_batch, indices)
+                img_batch_half = utils.set_tensor(img_batch_half)
+                model.recall_batch(
+                    img_batch_half, 
+                    cf.n_max_iters, 
+                    indices, 
+                    step_tolerance=cf.step_tolerance,
+                    init_std=cf.init_std,
+                    fixed_preds=cf.fixed_preds_test
+                )
+                recall_mse += torch.sum(utils.mse(img_batch, model.mus[-1])).item()
+        recall_mse = recall_mse/len(valid_dataset)
+    else:
+        recall_mse = float("nan")
 
     ## Generalization performance
     trainer = PCTrainer(model)
@@ -131,6 +134,7 @@ if __name__ == "__main__":
     parser.add_argument("--n_ec", type=int, default=30, help="Enter size of EC layer")
     parser.add_argument("--act_fn", choices=['sigmoid', 'tanh', 'relu', 'linear'], default='tanh', help="Enter activation function")
     parser.add_argument("--seed", type=int, default=0, help="Enter seed")
+    parser.add_argument("--recall", action=argparse.BooleanOptionalAction, help="Enable recall evaluation")
     args = parser.parse_args()
 
     # Hyperparameters dict
@@ -138,6 +142,7 @@ if __name__ == "__main__":
 
     # experiment params
     cf.seed = args.seed
+    cf.recall = args.recall
 
     # dataset params
     cf.dataset = args.dataset

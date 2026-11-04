@@ -5,7 +5,7 @@
 ### -- set the job Name --
 #SBATCH -J train_two_layers
 ### -- set the job array --
-#SBATCH --array=1-9
+#SBATCH --array=1-3
 ### -- ask for number of cores (default: 1) --
 #SBATCH -n 1
 ### -- Select the resources: 1 gpu in exclusive process mode --
@@ -28,14 +28,6 @@ module load cuda-toolkit/12.9.1
 conda activate torch_env
 
 seeds=(0 1 2)
-N_ec=(2000 1500 1000)
-N=${#N_ec[@]}
+seed=${seeds[$SLURM_ARRAY_TASK_ID - 1]}
 
-# compute seed index (tasks 1-3 -> 0, 4-6 -> 1, 7-9 -> 2)
-seed_index=$(( (SLURM_ARRAY_TASK_ID - 1) / $N ))
-seed=${seeds[$seed_index]}
-
-n_index=$(( (SLURM_ARRAY_TASK_ID - 1) % $N ))
-n_ec=${N_ec[$n_index]}
-
-srun python /beegfs/lfontain/unsupervised-pcn/src/pcn/train_PC.py --dataset="cifar10" --n_ec=$n_ec --n_vc=2000 --seed=$seed --scheduler
+srun python /beegfs/lfontain/unsupervised-pcn/src/pcn/train_PC.py --dataset="cifar10" --n_ec=750 --n_vc=2000 --seed=$seed --scheduler
